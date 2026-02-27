@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<title>Calculadora Dark Pro</title>
+
+<!-- PWA -->
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#001d3d">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<link rel="apple-touch-icon" href="icon-512.png">
+
+<!-- Icono -->
+<link rel="icon" type="image/png" sizes="512x512" href="icon-512.png">
+
+<style>
+*{margin:0;padding:0;box-sizing:border-box;font-family:'Segoe UI',sans-serif;}
+body{
+height:100vh;
+background:linear-gradient(145deg,#000814,#001d3d);
+display:flex;justify-content:center;align-items:center;
+}
+
+.calculator{
+width:100%;max-width:420px;height:100vh;
+background:#000814;display:flex;flex-direction:column;padding:20px;
+}
+
+@media(min-width:768px){
+.calculator{height:95vh;border-radius:20px;box-shadow:0 0 40px #001d3d;}
+}
+
+.display{
+flex:2;background:#001d3d;border-radius:20px;
+padding:20px;display:flex;flex-direction:column;
+justify-content:flex-end;align-items:flex-end;color:#fff;
+}
+
+.history{font-size:1rem;color:#5dade2;}
+.result{font-size:2.8rem;font-weight:bold;word-break:break-all;}
+
+.buttons{
+flex:5;display:grid;grid-template-columns:repeat(4,1fr);
+gap:15px;margin-top:20px;
+}
+
+button{
+border:none;border-radius:15px;font-size:1.4rem;
+cursor:pointer;background:#001d3d;color:white;transition:0.2s;
+}
+
+button:hover{background:#003566;transform:scale(1.05);}
+button:active{transform:scale(0.95);}
+
+.operator{background:#003566;color:#00b4ff;}
+.equal{background:#0077b6;grid-column:span 2;}
+.clear{background:#9b2226;}
+.zero{grid-column:span 2;}
+</style>
+</head>
+
+<body>
+
+<div class="calculator">
+
+<div class="display">
+<div class="history" id="history"></div>
+<div class="result" id="result">0</div>
+</div>
+
+<div class="buttons">
+<button class="clear">C</button>
+<button class="delete">⌫</button>
+<button data-value="%">%</button>
+<button class="operator" data-value="/">÷</button>
+
+<button data-value="7">7</button>
+<button data-value="8">8</button>
+<button data-value="9">9</button>
+<button class="operator" data-value="*">×</button>
+
+<button data-value="4">4</button>
+<button data-value="5">5</button>
+<button data-value="6">6</button>
+<button class="operator" data-value="-">−</button>
+
+<button data-value="1">1</button>
+<button data-value="2">2</button>
+<button data-value="3">3</button>
+<button class="operator" data-value="+">+</button>
+
+<button class="zero" data-value="0">0</button>
+<button data-value=".">.</button>
+<button class="equal">=</button>
+</div>
+
+</div>
+
+<script>
+
+const result = document.getElementById("result");
+const history = document.getElementById("history");
+const buttons = document.querySelectorAll("button");
+
+let expression = "";
+
+function formatNumber(num){
+if(num === "") return "0";
+let parts = num.toString().split(".");
+parts[0] = parts[0].replace(/\B(?=(\d{3})+(?!\d))/g, ".");
+return parts.join(",");
+}
+
+function cleanNumber(str){
+return str.replace(/\./g,"").replace(",",".");
+}
+
+function processExpression(expr){
+expr = expr.replace(/(\d+\.?\d*)\s*%\s*(\d+\.?\d*)/g,
+(match, percent, total)=>{
+return "(" + total + " * " + percent + " / 100)";
+});
+expr = expr.replace(/(\d+\.?\d*)%/g,
+(match, number)=>{
+return "(" + number + "/100)";
+});
+return expr;
+}
+
+function calculate(){
+try{
+let cleanExpr = cleanNumber(expression);
+let processed = processExpression(cleanExpr);
+let evalResult = Function('"use strict";return ('+processed+')')();
+history.textContent = expression + " =";
+result.textContent = formatNumber(evalResult);
+expression = evalResult.toString();
+}catch{
+result.textContent="Error";
+expression="";
+}
+}
+
+buttons.forEach(btn=>{
+btn.addEventListener("click",()=>{
+if(btn.classList.contains("clear")){
+expression="";
+result.textContent="0";
+history.textContent="";
+return;
+}
+
+if(btn.classList.contains("delete")){
+expression=expression.slice(0,-1);
+result.textContent=formatNumber(cleanNumber(expression)) || "0";
+return;
+}
+
+if(btn.classList.contains("equal")){
+calculate();
+return;
+}
+
+expression+=btn.dataset.value;
+result.textContent=formatNumber(cleanNumber(expression));
+});
+});
+
+document.addEventListener("keydown",e=>{
+if(!isNaN(e.key)||"+-*/.%".includes(e.key)){
+expression+=e.key;
+result.textContent=formatNumber(cleanNumber(expression));
+}
+else if(e.key==="Enter") calculate();
+else if(e.key==="Backspace"){
+expression=expression.slice(0,-1);
+result.textContent=formatNumber(cleanNumber(expression)||"0");
+}
+else if(e.key==="Escape"){
+expression="";
+result.textContent="0";
+history.textContent="";
+}
+});
+
+/* REGISTRO SERVICE WORKER */
+
+if ('serviceWorker' in navigator) {
+window.addEventListener('load', ()=>{
+navigator.serviceWorker.register('sw.js');
+});
+}
+
+</script>
+
+</body>
+</html>
